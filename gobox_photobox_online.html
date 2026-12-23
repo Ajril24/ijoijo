@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GoBox — Photobox Online Rame-Rame</title>
+  <!-- Google Fonts: Plus Jakarta Sans & Supporting Fonts for Caption Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            go: {
+              green: '#00AA13',
+              hover: '#00880F',
+              mint: '#E8F8EA',
+              bg: '#F5F6F8',
+              dark: '#1C1E21',
+              muted: '#6B7280',
+              border: '#E5E7EB',
+              yellow: '#F5A623',
+              coral: '#EE2737',
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            mono: ['"Space Mono"', 'monospace'],
+            hand: ['"Caveat"', 'cursive'],
+          },
+          boxShadow: {
+            'card': '0 4px 20px -2px rgba(28, 30, 33, 0.06), 0 1px 4px rgba(28, 30, 33, 0.04)',
+            'float': '0 10px 30px -5px rgba(0, 170, 19, 0.14), 0 4px 12px rgba(28, 30, 33, 0.06)',
+            'nav': '0 -4px 20px rgba(0, 0, 0, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #F5F6F8;
+      color: #1C1E21;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Shutter flash animation */
+    @keyframes flashFade {
+      0% { opacity: 0.95; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: flashFade 420ms ease-out forwards;
+    }
+    /* Countdown pop */
+    @keyframes countPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      40% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .count-pop {
+      animation: countPop 350ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* View fade transition */
+    @keyframes viewIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter {
+      animation: viewIn 260ms ease-out forwards;
+    }
+    /* Toast slide up */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translate(-50%, 18px) scale(0.96); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* Signature Gojek-style curved green header */
+    .go-header-gradient {
+      background: linear-gradient(135deg, #00AA13 0%, #009210 60%, #007A0D 100%);
+    }
+    /* Checkerboard swatch previews */
+    .swatch-checker-green {
+      background-image: linear-gradient(45deg, #00AA13 25%, transparent 25%),
+        linear-gradient(-45deg, #00AA13 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #00AA13 75%),
+        linear-gradient(-45deg, transparent 75%, #00AA13 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+      background-color: #FFFFFF;
+    }
+    .swatch-checker-black {
+      background-image: linear-gradient(45deg, #16181D 25%, transparent 25%),
+        linear-gradient(-45deg, #16181D 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #16181D 75%),
+        linear-gradient(-45deg, transparent 75%, #16181D 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0px;
+      background-color: #FFFFFF;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-go-bg text-go-dark">
+
+  <!-- Hidden file input for uploading photos -->
+  <input id="photoUploadInput" type="file" accept="image/*" multiple class="hidden" />
+
+  <!-- Global White Camera Flash Overlay -->
+  <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+
+  <!-- DESKTOP TOP NAVIGATION BAR -->
+  <header class="hidden md:block sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-go-border">
+    <div class="max-w-[1140px] mx-auto px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Brand -->
+      <button onclick="switchView('home')" class="flex items-center gap-2.5 group text-left">
+        <div class="w-9 h-9 rounded-full bg-go-green flex items-center justify-center text-white shadow-sm group-hover:bg-go-hover transition">
+          <!-- Camera Lens Inline Icon -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+            <circle cx="12" cy="13" r="3.5"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg tracking-tight text-go-dark leading-none block">Go<span class="text-go-green">Box</span></span>
+          <span class="text-[11px] font-medium text-go-muted leading-none">Photobox Online</span>
+        </div>
+      </button>
+
+      <!-- Desktop Tabs -->
+      <nav class="flex items-center gap-1 bg-go-bg p-1 rounded-full">
+        <button data-nav="home" onclick="switchView('home')" class="nav-btn-desktop px-4 py-1.5 rounded-full text-sm font-semibold transition">Beranda</button>
+        <button data-nav="camera" onclick="switchView('camera')" class="nav-btn-desktop px-4 py-1.5 rounded-full text-sm font-semibold transition">Kamera</button>
+        <button data-nav="edit" onclick="switchView('edit')" class="nav-btn-desktop px-4 py-1.5 rounded-full text-sm font-semibold transition">Edit</button>
+        <button data-nav="gallery" onclick="switchView('gallery')" class="nav-btn-desktop px-4 py-1.5 rounded-full text-sm font-semibold transition flex items-center gap-1.5">
+          Galeri
+          <span id="navGalleryBadgeDesktop" class="text-[11px] px-1.5 py-0.2 rounded-full bg-go-mint text-go-green font-bold">0</span>
+        </button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="openDeployModal()" class="px-3.5 py-1.5 rounded-full border border-go-border text-xs font-semibold text-go-dark hover:bg-go-bg transition flex items-center gap-1.5">
+          <svg class="w-4 h-4 text-go-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+          Deploy / Server
+        </button>
+        <button onclick="switchView('camera')" class="px-4 py-2 rounded-full bg-go-green hover:bg-go-hover text-white text-xs font-bold transition shadow-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+          Mulai Foto
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="flex-1 w-full max-w-[1140px] mx-auto pb-24 md:pb-12">
+
+    <!-- ==================== VIEW 1: BERANDA (HOME) ==================== -->
+    <section id="view-home" class="view-enter">
+      <!-- Signature Gojek-style Rounded Green Header -->
+      <div class="go-header-gradient text-white px-4 sm:px-6 pt-5 pb-16 sm:pb-20 md:rounded-b-3xl md:mt-0 rounded-b-[28px] relative overflow-hidden">
+        <!-- Subtle decorative circles -->
+        <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 pointer-events-none"></div>
+        <div class="absolute right-16 bottom-2 w-24 h-24 rounded-full bg-white/10 pointer-events-none"></div>
+
+        <div class="flex items-start justify-between gap-3 relative z-10">
+          <div class="flex items-center gap-3 md:hidden mb-1">
+            <div class="w-8 h-8 rounded-full bg-white text-go-green flex items-center justify-center shadow-sm">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+            </div>
+            <span class="font-extrabold text-base tracking-tight">GoBox</span>
+          </div>
+          <button onclick="openDeployModal()" class="ml-auto flex items-center gap-1.5 bg-white/20 hover:bg-white/30 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-[11px] font-semibold transition">
+            <span id="headerStatusDot" class="w-2 h-2 rounded-full bg-[#7CFFB2]"></span>
+            <span id="headerStatusText">HTTPS / Siap</span>
+          </button>
+        </div>
+
+        <div class="mt-3 relative z-10 max-w-xl">
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-snug">
+            Halo, mau foto gaya apa?
+          </h1>
+          <p class="text-white/90 text-xs sm:text-sm font-medium mt-1">
+            Photobox online siap dipakai rame-rame — gratis, instan &amp; langsung download HD.
+          </p>
+        </div>
+      </div>
+
+      <!-- Floating GoPay-style Quick Status & Action Card -->
+      <div class="px-4 sm:px-6 -mt-11 relative z-20">
+        <div class="bg-white rounded-2xl shadow-float border border-go-border/60 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="grid grid-cols-2 sm:flex sm:items-center gap-4 sm:gap-8">
+            <!-- Metric 1: Galeri -->
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-go-mint text-go-green flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-go-muted uppercase tracking-wide">Galeri</p>
+                <p class="text-lg font-extrabold text-go-dark leading-tight"><span id="homeGalleryCount">0</span> <span class="text-xs font-semibold text-go-muted">Strip</span></p>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="hidden sm:block w-px h-9 bg-go-border"></div>
+
+            <!-- Metric 2: Layout Aktif -->
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-[#FFF6E5] text-go-yellow flex items-center justify-center shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+              </div>
+              <div>
+                <p class="text-[11px] font-semibold text-go-muted uppercase tracking-wide">Layout Aktif</p>
+                <p id="homeActiveLayout" class="text-sm sm:text-base font-extrabold text-go-dark leading-tight truncate">Strip 4 Vertikal</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2.5 w-full sm:w-auto">
+            <button onclick="triggerUpload(true)" class="flex-1 sm:flex-none px-4 py-2.5 rounded-full bg-go-bg hover:bg-go-border/70 text-go-dark text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4 text-go-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload
+            </button>
+            <button onclick="switchView('camera')" class="flex-1 sm:flex-none px-6 py-2.5 rounded-full bg-go-green hover:bg-go-hover text-white text-xs sm:text-sm font-bold transition shadow-sm flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              Mulai Foto
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Service Shortcut Icon Grid (Gojek-style squircle pastel icons) -->
+      <div class="px-4 sm:px-6 mt-6">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 class="text-base font-extrabold text-go-dark">Pilih Mode &amp; Layanan</h2>
+          <span class="text-xs font-semibold text-go-green">Tap untuk langsung mulai</span>
+        </div>
+
+        <div class="grid grid-cols-4 sm:grid-cols-8 gap-3 sm:gap-3.5">
+          <!-- Strip 4 -->
+          <button onclick="quickSelectLayout('strip4')" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-go-mint group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-go-green shadow-sm border border-go-green/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="7" y1="7" x2="17" y2="7"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="7" y1="17" x2="17" y2="17"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Strip 4</span>
+          </button>
+
+          <!-- Strip 3 -->
+          <button onclick="quickSelectLayout('strip3')" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#E0F2FE] group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-[#0284C7] shadow-sm border border-[#0284C7]/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="6" y1="8.7" x2="18" y2="8.7"/><line x1="6" y1="15.3" x2="18" y2="15.3"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Strip 3</span>
+          </button>
+
+          <!-- Grid 2x2 -->
+          <button onclick="quickSelectLayout('grid2x2')" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#FFF3E0] group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-[#EA580C] shadow-sm border border-[#EA580C]/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Grid 2×2</span>
+          </button>
+
+          <!-- Polaroid -->
+          <button onclick="quickSelectLayout('polaroid')" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#FCE7F3] group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-[#DB2777] shadow-sm border border-[#DB2777]/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><rect x="6.5" y="5.5" width="11" height="10" rx="1"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Polaroid</span>
+          </button>
+
+          <!-- Rame-rame 6 -->
+          <button onclick="quickSelectLayout('grid2x3')" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#FEE2E2] group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-go-coral shadow-sm border border-go-coral/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/><line x1="4" y1="8.7" x2="20" y2="8.7"/><line x1="4" y1="15.3" x2="20" y2="15.3"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Rame-rame 6</span>
+          </button>
+
+          <!-- Upload Foto -->
+          <button onclick="triggerUpload(true)" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#EDE9FE] group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-[#7C3AED] shadow-sm border border-[#7C3AED]/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Upload Foto</span>
+          </button>
+
+          <!-- Filter -->
+          <button onclick="switchView('edit')" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#FEF9C3] group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-[#CA8A04] shadow-sm border border-[#CA8A04]/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Filter</span>
+          </button>
+
+          <!-- Bingkai -->
+          <button onclick="switchView('edit')" class="group flex flex-col items-center text-center gap-1.5">
+            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-[#CCFBF1] group-hover:scale-105 group-active:scale-95 transition flex items-center justify-center text-[#0F766E] shadow-sm border border-[#0F766E]/10">
+              <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+            </div>
+            <span class="text-[11px] sm:text-xs font-bold text-go-dark leading-tight">Bingkai</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Horizontal Promo / Tips Banners -->
+      <div class="px-4 sm:px-6 mt-7">
+        <h2 class="text-base font-extrabold text-go-dark mb-3">Info &amp; Tips Seru</h2>
+        <div class="flex gap-3.5 overflow-x-auto no-scrollbar pb-2 snap-x">
+          <!-- Banner 1 -->
+          <button onclick="switchView('camera')" class="snap-start shrink-0 w-[265px] sm:w-[320px] text-left bg-gradient-to-br from-[#00AA13] to-[#007D0E] text-white rounded-2xl p-4 shadow-card hover:shadow-md transition relative overflow-hidden">
+            <div class="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-white/15"></div>
+            <span class="inline-block bg-white/25 text-[10px] font-bold px-2.5 py-0.5 rounded-full mb-2">FITUR BARU</span>
+            <h3 class="font-extrabold text-sm leading-snug">Mode Countdown Otomatis</h3>
+            <p class="text-[11px] text-white/90 mt-1 leading-relaxed">Foto beruntun otomatis 3–10 detik dengan flash layar &amp; suara shutter.</p>
+          </button>
+
+          <!-- Banner 2 -->
+          <button onclick="selectThemeAndEdit('checker-green')" class="snap-start shrink-0 w-[265px] sm:w-[320px] text-left bg-gradient-to-br from-[#1C1E21] to-[#32363E] text-white rounded-2xl p-4 shadow-card hover:shadow-md transition relative overflow-hidden">
+            <div class="absolute -right-4 -bottom-4 w-20 h-20 rounded-full bg-go-green/25"></div>
+            <span class="inline-block bg-go-green text-[10px] font-bold px-2.5 py-0.5 rounded-full mb-2">ESTETIK</span>
+            <h3 class="font-extrabold text-sm leading-snug">Bingkai Go-Green Baru!</h3>
+            <p class="text-[11px] text-white/80 mt-1 leading-relaxed">Cobain motif retro checkered hijau-putih &amp; lubang klise film klasik.</p>
+          </button>
+
+          <!-- Banner 3 -->
+          <button onclick="openDeployModal()" class="snap-start shrink-0 w-[265px] sm:w-[320px] text-left bg-white border border-go-border text-go-dark rounded-2xl p-4 shadow-card hover:shadow-md transition relative overflow-hidden">
+            <span class="inline-block bg-go-mint text-go-green text-[10px] font-bold px-2.5 py-0.5 rounded-full mb-2">MULTI-USER</span>
+            <h3 class="font-extrabold text-sm leading-snug">Siap Deploy HTTPS</h3>
+            <p class="text-[11px] text-go-muted mt-1 leading-relaxed">100% statis &amp; aman di browser. Tinggal upload ke Vercel, Netlify, atau VPS.</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Recent Gallery Preview (if available) -->
+      <div id="homeRecentSection" class="px-4 sm:px-6 mt-7 hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-base font-extrabold text-go-dark">Hasil Terakhir Kamu</h2>
+          <button onclick="switchView('gallery')" class="text-xs font-bold text-go-green hover:underline">Lihat Semua</button>
+        </div>
+        <div id="homeRecentGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: KAMERA (LIVE CAPTURE) ==================== -->
+    <section id="view-camera" class="hidden px-4 sm:px-6 pt-4 sm:pt-6">
+      <!-- Top Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-go-dark">Studio Kamera</h2>
+          <p class="text-xs text-go-muted">Layout: <span id="camLayoutLabel" class="font-bold text-go-green">Strip 4 Vertikal</span> · <span id="camSlotProgress" class="font-semibold">0/4 foto terisi</span></p>
+        </div>
+        <!-- Compact Layout Pills -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1">
+          <button data-layout-pill="strip4" onclick="changeLayout('strip4')" class="layout-pill px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap">Strip 4</button>
+          <button data-layout-pill="strip3" onclick="changeLayout('strip3')" class="layout-pill px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap">Strip 3</button>
+          <button data-layout-pill="grid2x2" onclick="changeLayout('grid2x2')" class="layout-pill px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap">Grid 2×2</button>
+          <button data-layout-pill="polaroid" onclick="changeLayout('polaroid')" class="layout-pill px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap">Polaroid</button>
+          <button data-layout-pill="grid2x3" onclick="changeLayout('grid2x3')" class="layout-pill px-3 py-1.5 rounded-full text-xs font-bold transition whitespace-nowrap">Rame-rame 6</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- LEFT: Video Preview & Main Controls (8 cols) -->
+        <div class="lg:col-span-8 bg-white rounded-3xl shadow-card border border-go-border overflow-hidden">
+          <!-- Camera Viewport -->
+          <div class="relative bg-[#111317] w-full flex items-center justify-center overflow-hidden" style="min-height: 300px; max-height: 62vh;">
+            <video id="cameraVideo" playsinline autoplay muted class="w-full h-full object-cover max-h-[62vh] transition-all duration-200"></video>
+
+            <!-- Live Slot Guide Badge -->
+            <div id="retakeBanner" class="hidden absolute top-3 left-3 bg-go-yellow text-[#1C1E21] px-3 py-1 rounded-full text-xs font-extrabold shadow-md">
+              Mode Foto Ulang: Slot #<span id="retakeSlotNum">1</span>
+            </div>
+
+            <!-- Countdown Big Number Overlay -->
+            <div id="countdownOverlay" class="hidden absolute inset-0 bg-black/35 flex items-center justify-center pointer-events-none z-20">
+              <span id="countdownNumber" class="text-white text-8xl sm:text-9xl font-extrabold drop-shadow-2xl">3</span>
+            </div>
+
+            <!-- Camera Off / Error Placeholder -->
+            <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-[#16181D] text-white z-10">
+              <div class="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center mb-3">
+                <svg class="w-8 h-8 text-go-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              </div>
+              <h3 id="camPlaceholderTitle" class="font-extrabold text-base sm:text-lg">Kamera Belum Aktif</h3>
+              <p id="camPlaceholderDesc" class="text-xs sm:text-sm text-white/70 max-w-sm mt-1.5 leading-relaxed">
+                Izinkan akses kamera untuk mulai berpose langsung, atau upload foto dari galeri HP/laptop kamu.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+                <button onclick="startCamera()" class="px-5 py-2.5 rounded-full bg-go-green hover:bg-go-hover text-white text-xs sm:text-sm font-bold transition shadow-md">
+                  Aktifkan Kamera
+                </button>
+                <button onclick="triggerUpload(false)" class="px-5 py-2.5 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold transition">
+                  Upload Foto
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Camera Settings Strip -->
+          <div class="px-4 py-3 border-b border-go-border bg-go-bg/60 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <!-- Start/Stop -->
+              <button id="toggleCamBtn" onclick="toggleCamera()" class="px-3 py-1.5 rounded-full bg-white border border-go-border text-xs font-bold text-go-dark hover:bg-go-bg transition flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-go-green" id="camDot"></span>
+                <span id="toggleCamText">Nyalakan</span>
+              </button>
+              <!-- Mirror -->
+              <button id="mirrorBtn" onclick="toggleMirror()" class="px-3 py-1.5 rounded-full bg-go-mint border border-go-green/30 text-xs font-bold text-go-green transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+                Mirror
+              </button>
+              <!-- Switch Front/Back -->
+              <button onclick="switchFacingMode()" class="px-3 py-1.5 rounded-full bg-white border border-go-border text-xs font-bold text-go-dark hover:bg-go-bg transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Putar
+              </button>
+              <!-- Sound -->
+              <button id="soundBtn" onclick="toggleSound()" class="px-3 py-1.5 rounded-full bg-go-mint border border-go-green/30 text-xs font-bold text-go-green transition flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                <span id="soundText">Suara On</span>
+              </button>
+            </div>
+
+            <!-- Timer selector -->
+            <div class="flex items-center gap-1 bg-white p-0.5 rounded-full border border-go-border">
+              <span class="text-[10px] font-bold text-go-muted pl-2 pr-1">Timer:</span>
+              <button data-timer="0" onclick="setTimer(0)" class="timer-btn px-2 py-1 rounded-full text-[11px] font-bold transition">Off</button>
+              <button data-timer="3" onclick="setTimer(3)" class="timer-btn px-2 py-1 rounded-full text-[11px] font-bold transition">3d</button>
+              <button data-timer="5" onclick="setTimer(5)" class="timer-btn px-2 py-1 rounded-full text-[11px] font-bold transition">5d</button>
+              <button data-timer="10" onclick="setTimer(10)" class="timer-btn px-2 py-1 rounded-full text-[11px] font-bold transition">10d</button>
+            </div>
+          </div>
+
+          <!-- Primary Capture Buttons -->
+          <div class="p-4 flex flex-wrap items-center justify-center gap-3">
+            <button id="manualShotBtn" onclick="captureSingleShot()" class="flex-1 min-w-[140px] max-w-[200px] px-4 py-3 rounded-full bg-white border-2 border-go-green text-go-green hover:bg-go-mint text-sm font-extrabold transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+              Jepret 1 Foto
+            </button>
+            <button id="autoSeqBtn" onclick="startAutoSequence()" class="flex-1 min-w-[170px] max-w-[250px] px-5 py-3 rounded-full bg-go-green hover:bg-go-hover text-white text-sm font-extrabold transition shadow-float flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <span id="autoSeqText">Jepret Otomatis</span>
+            </button>
+            <button onclick="triggerUpload(false)" class="px-4 py-3 rounded-full bg-go-bg hover:bg-go-border/80 text-go-dark text-sm font-bold transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Upload
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: Slots Preview Strip (4 cols) -->
+        <div class="lg:col-span-4 bg-white rounded-3xl shadow-card border border-go-border p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-go-dark">Slot Foto Kamu</h3>
+            <button onclick="clearAllSlots()" class="text-[11px] font-bold text-go-coral hover:underline">Hapus Semua</button>
+          </div>
+
+          <div id="slotStripGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+          <div class="mt-4 pt-3 border-t border-go-border flex flex-col gap-2">
+            <p class="text-[11px] text-go-muted leading-relaxed">
+              💡 Klik foto yang sudah terisi jika ingin <strong>Foto Ulang</strong> slot tersebut saja.
+            </p>
+            <button onclick="switchView('edit')" class="w-full py-2.5 rounded-full bg-go-dark hover:bg-black text-white text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+              Lanjut ke Edit &amp; Download
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: EDIT & DOWNLOAD ==================== -->
+    <section id="view-edit" class="hidden px-4 sm:px-6 pt-4 sm:pt-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-go-dark">Studio Edit &amp; Export</h2>
+          <p class="text-xs text-go-muted">Sesuaikan bingkai, filter, caption &amp; stiker lalu download HD.</p>
+        </div>
+        <button onclick="switchView('camera')" class="px-3.5 py-1.5 rounded-full bg-white border border-go-border text-xs font-bold text-go-dark hover:bg-go-bg transition">
+          ← Kamera
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT: Live High-Res Canvas Preview (6 cols) -->
+        <div class="lg:col-span-6 bg-white rounded-3xl shadow-card border border-go-border p-4 sm:p-6 flex flex-col items-center">
+          <div class="w-full bg-go-bg rounded-2xl p-4 flex items-center justify-center min-h-[340px]">
+            <canvas id="resultCanvas" class="max-w-full max-h-[68vh] w-auto h-auto rounded-lg shadow-lg"></canvas>
+          </div>
+
+          <!-- Export Action Buttons -->
+          <div class="w-full mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button onclick="downloadStrip('png')" class="col-span-2 sm:col-span-2 py-2.5 px-4 rounded-full bg-go-green hover:bg-go-hover text-white text-xs sm:text-sm font-extrabold transition shadow-sm flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Download PNG
+            </button>
+            <button onclick="downloadStrip('jpeg')" class="py-2.5 px-3 rounded-full bg-go-bg hover:bg-go-border text-go-dark text-xs font-bold transition flex items-center justify-center">
+              JPG
+            </button>
+            <button onclick="shareStrip()" class="py-2.5 px-3 rounded-full bg-go-mint hover:bg-go-green/20 text-go-green text-xs font-bold transition flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              Bagikan
+            </button>
+          </div>
+          <button onclick="saveToGallery()" class="w-full mt-2.5 py-2.5 rounded-full border border-go-border bg-white hover:bg-go-bg text-go-dark text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4 text-go-green" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            Simpan ke Galeri Browser
+          </button>
+        </div>
+
+        <!-- RIGHT: Customization Controls (6 cols) -->
+        <div class="lg:col-span-6 space-y-4">
+          <!-- Layout Selector -->
+          <div class="bg-white rounded-2xl shadow-card border border-go-border p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-go-muted mb-2.5">Layout Template</h3>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-layout-edit="strip4" onclick="changeLayout('strip4')" class="layout-edit-btn px-3 py-1.5 rounded-full text-xs font-bold transition">Strip 4</button>
+              <button data-layout-edit="strip3" onclick="changeLayout('strip3')" class="layout-edit-btn px-3 py-1.5 rounded-full text-xs font-bold transition">Strip 3</button>
+              <button data-layout-edit="grid2x2" onclick="changeLayout('grid2x2')" class="layout-edit-btn px-3 py-1.5 rounded-full text-xs font-bold transition">Grid 2×2</button>
+              <button data-layout-edit="polaroid" onclick="changeLayout('polaroid')" class="layout-edit-btn px-3 py-1.5 rounded-full text-xs font-bold transition">Polaroid</button>
+              <button data-layout-edit="grid2x3" onclick="changeLayout('grid2x3')" class="layout-edit-btn px-3 py-1.5 rounded-full text-xs font-bold transition">Rame-rame 6</button>
+            </div>
+          </div>
+
+          <!-- Frame Theme Swatches -->
+          <div class="bg-white rounded-2xl shadow-card border border-go-border p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-go-muted mb-2.5">Bingkai / Tema Warna</h3>
+            <div id="themeSwatches" class="grid grid-cols-3 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Photo Filter -->
+          <div class="bg-white rounded-2xl shadow-card border border-go-border p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-go-muted mb-2.5">Filter Foto</h3>
+            <div id="filterPills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <!-- Caption & Date -->
+          <div class="bg-white rounded-2xl shadow-card border border-go-border p-4 space-y-3">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-go-muted">Teks Caption &amp; Tanggal</h3>
+            <input id="captionInput" type="text" maxlength="40" value="GoBox Moment" placeholder="Tulis caption seru..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-go-bg border border-go-border text-sm font-semibold text-go-dark focus:outline-none focus:ring-2 focus:ring-go-green/30 focus:border-go-green" />
+
+            <!-- Font selector -->
+            <div class="flex flex-wrap gap-1.5">
+              <button data-font="sans" onclick="setCaptionFont('sans')" class="font-btn px-3 py-1 rounded-full text-xs font-bold font-sans transition">Sans Modern</button>
+              <button data-font="serif" onclick="setCaptionFont('serif')" class="font-btn px-3 py-1 rounded-full text-xs font-bold font-serif transition">Serif Klasik</button>
+              <button data-font="mono" onclick="setCaptionFont('mono')" class="font-btn px-3 py-1 rounded-full text-xs font-bold font-mono transition">Mono Retro</button>
+              <button data-font="hand" onclick="setCaptionFont('hand')" class="font-btn px-3 py-1 rounded-full text-sm font-bold font-hand transition">Handwritten</button>
+            </div>
+
+            <!-- Toggles -->
+            <div class="flex flex-wrap items-center gap-4 pt-1">
+              <label class="flex items-center gap-2 text-xs font-bold text-go-dark cursor-pointer">
+                <input id="toggleDate" type="checkbox" checked class="w-4 h-4 accent-go-green rounded" />
+                Tampilkan Tanggal
+              </label>
+              <label class="flex items-center gap-2 text-xs font-bold text-go-dark cursor-pointer">
+                <input id="toggleWatermark" type="checkbox" checked class="w-4 h-4 accent-go-green rounded" />
+                Watermark GoBox
+              </label>
+            </div>
+          </div>
+
+          <!-- Stickers / Decorations -->
+          <div class="bg-white rounded-2xl shadow-card border border-go-border p-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-go-muted mb-2.5">Stiker &amp; Dekorasi Bingkai</h3>
+            <div id="stickerPills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: GALERI ==================== -->
+    <section id="view-gallery" class="hidden px-4 sm:px-6 pt-4 sm:pt-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-go-dark">Galeri Sesi</h2>
+          <p class="text-xs text-go-muted">Tersimpan otomatis di browser perangkat ini.</p>
+        </div>
+        <button id="clearGalleryBtn" onclick="clearAllGallery()" class="hidden px-3.5 py-1.5 rounded-full bg-[#FEE2E2] text-go-coral hover:bg-go-coral hover:text-white text-xs font-bold transition">
+          Hapus Semua
+        </button>
+      </div>
+
+      <div id="galleryEmpty" class="bg-white rounded-3xl border border-go-border p-10 text-center shadow-card">
+        <div class="w-16 h-16 rounded-2xl bg-go-mint text-go-green mx-auto flex items-center justify-center mb-3">
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        </div>
+        <h3 class="font-extrabold text-base text-go-dark">Belum Ada Foto Tersimpan</h3>
+        <p class="text-xs sm:text-sm text-go-muted mt-1 max-w-xs mx-auto">Mulai sesi photobox pertamamu lalu klik "Simpan ke Galeri Browser".</p>
+        <button onclick="switchView('camera')" class="mt-4 px-5 py-2.5 rounded-full bg-go-green hover:bg-go-hover text-white text-xs sm:text-sm font-bold transition shadow-sm">
+          Mulai Foto Sekarang
+        </button>
+      </div>
+
+      <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></div>
+    </section>
+  </main>
+
+  <!-- MOBILE STICKY BOTTOM NAVIGATION BAR -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-go-border shadow-nav px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+    <div class="grid grid-cols-4 gap-1">
+      <button data-nav-m="home" onclick="switchView('home')" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 rounded-xl transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="text-[10px] font-bold">Beranda</span>
+      </button>
+      <button data-nav-m="camera" onclick="switchView('camera')" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 rounded-xl transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+        <span class="text-[10px] font-bold">Kamera</span>
+      </button>
+      <button data-nav-m="edit" onclick="switchView('edit')" class="nav-btn-mobile flex flex-col items-center gap-0.5 py-1 rounded-xl transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        <span class="text-[10px] font-bold">Edit</span>
+      </button>
+      <button data-nav-m="gallery" onclick="switchView('gallery')" class="nav-btn-mobile relative flex flex-col items-center gap-0.5 py-1 rounded-xl transition">
+        <span id="navGalleryBadgeMobile" class="hidden absolute top-0.5 right-4 w-4 h-4 rounded-full bg-go-green text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        <span class="text-[10px] font-bold">Galeri</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL: DEPLOY / SERVER INFO ==================== -->
+  <div id="deployModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-go-mint text-go-green flex items-center justify-center">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+          </div>
+          <h3 class="font-extrabold text-base text-go-dark">Deploy &amp; Hosting Server</h3>
+        </div>
+        <button onclick="closeDeployModal()" class="w-8 h-8 rounded-full bg-go-bg hover:bg-go-border flex items-center justify-center text-go-dark font-bold">✕</button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-go-muted leading-relaxed">
+        <strong>GoBox</strong> berjalan <strong>100% di sisi browser (static client-side)</strong>. Semua foto diproses lokal di perangkat masing-masing pengguna sehingga super ringan, aman privasinya, dan siap dipakai rame-rame di server!
+      </p>
+
+      <div class="mt-4 bg-go-mint/70 border border-go-green/20 rounded-2xl p-3.5 text-xs text-go-dark space-y-1.5">
+        <p class="font-extrabold text-go-green">Checklist Deploy Multi-User:</p>
+        <p>1. Wajib pakai <strong>HTTPS</strong> agar browser mengizinkan akses kamera (WebRTC).</p>
+        <p>2. Upload file <code class="bg-white px-1.5 py-0.5 rounded font-mono text-[11px]">index.html</code> ke <strong>Vercel, Netlify, GitHub Pages,</strong> atau VPS Nginx.</p>
+        <p>3. Tidak butuh database atau API backend tambahan.</p>
+      </div>
+
+      <div class="mt-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-go-muted uppercase">Contoh Config Nginx HTTPS</span>
+          <button onclick="copyNginxConfig()" class="text-[11px] font-bold text-go-green hover:underline">Salin Config</button>
+        </div>
+        <pre id="nginxCodeBlock" class="bg-[#16181D] text-[#A7F3D0] p-3.5 rounded-xl text-[11px] font-mono overflow-x-auto leading-relaxed">server {
+    listen 443 ssl;
+    server_name photobox.domainkamu.com;
+    root /var/www/gobox;
+    index index.html;
+    ssl_certificate /etc/letsencrypt/live/domain/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/domain/privkey.pem;
+    location / { try_files $uri /index.html; }
+}</pre>
+      </div>
+
+      <button onclick="closeDeployModal()" class="w-full mt-4 py-2.5 rounded-full bg-go-green hover:bg-go-hover text-white text-xs sm:text-sm font-bold transition">
+        Mengerti, Tutup
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GALLERY LIGHTBOX ==================== -->
+  <div id="lightboxModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-4 shadow-2xl flex flex-col items-center">
+      <div class="w-full flex items-center justify-between mb-2">
+        <span id="lightboxDate" class="text-xs font-bold text-go-muted"></span>
+        <button onclick="closeLightbox()" class="w-8 h-8 rounded-full bg-go-bg hover:bg-go-border flex items-center justify-center text-go-dark font-bold">✕</button>
+      </div>
+      <div class="w-full bg-go-bg rounded-2xl p-3 flex items-center justify-center max-h-[65vh] overflow-hidden">
+        <img id="lightboxImg" src="" alt="Preview Photobox" class="max-h-[60vh] w-auto rounded-lg shadow" />
+      </div>
+      <div class="w-full flex gap-2.5 mt-4">
+        <button id="lightboxDownloadBtn" class="flex-1 py-2.5 rounded-full bg-go-green hover:bg-go-hover text-white text-xs font-bold transition">
+          Download PNG
+        </button>
+        <button id="lightboxDeleteBtn" class="px-4 py-2.5 rounded-full bg-[#FEE2E2] text-go-coral hover:bg-go-coral hover:text-white text-xs font-bold transition">
+          Hapus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastEl" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-[#1C1E21] text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-bold whitespace-nowrap max-w-[92vw] truncate"></div>
+
+  <script>
+    // ==================== CONFIG & CONSTANTS ====================
+    const LAYOUTS = {
+      strip4: { name: 'Strip 4 Vertikal', cols: 1, rows: 4, slots: 4, slotW: 480, slotH: 360, pad: 36, gap: 22, headerH: 28, footerH: 130 },
+      strip3: { name: 'Strip 3 Vertikal', cols: 1, rows: 3, slots: 3, slotW: 520, slotH: 390, pad: 36, gap: 24, headerH: 28, footerH: 130 },
+      grid2x2: { name: 'Grid 2×2', cols: 2, rows: 2, slots: 4, slotW: 480, slotH: 380, pad: 38, gap: 22, headerH: 28, footerH: 120 },
+      polaroid: { name: 'Polaroid', cols: 1, rows: 1, slots: 1, slotW: 780, slotH: 780, pad: 52, gap: 0, headerH: 20, footerH: 200 },
+      grid2x3: { name: 'Rame-rame 2×3', cols: 2, rows: 3, slots: 6, slotW: 460, slotH: 345, pad: 36, gap: 20, headerH: 28, footerH: 126 },
+    };
+
+    const THEMES = [
+      { id: 'white', label: 'Putih Klasik', bg: '#FFFFFF', text: '#1C1E21', muted: '#6B7280', swatch: 'bg-white border border-go-border' },
+      { id: 'go-green', label: 'Hijau Segar', bg: '#00AA13', text: '#FFFFFF', muted: '#E8F8EA', swatch: 'bg-[#00AA13]' },
+      { id: 'dark', label: 'Hitam Elegan', bg: '#16181D', text: '#FFFFFF', muted: '#9CA3AF', swatch: 'bg-[#16181D]' },
+      { id: 'cream', label: 'Cream Estetik', bg: '#F5EFE6', text: '#3F2E21', muted: '#8B735B', swatch: 'bg-[#F5EFE6] border border-[#E2D6C5]' },
+      { id: 'pink', label: 'Pink Pastel', bg: '#FFE4EC', text: '#831843', muted: '#BE185D', swatch: 'bg-[#FFE4EC] border border-[#FBCFE8]' },
+      { id: 'sky', label: 'Biru Langit', bg: '#E0F2FE', text: '#0C4A6E', muted: '#0369A1', swatch: 'bg-[#E0F2FE] border border-[#BAE6FD]' },
+      { id: 'checker-green', label: 'Checker Hijau', bg: '#FFFFFF', text: '#00880F', muted: '#00AA13', pattern: 'checker', patColor: '#00AA13', swatch: 'swatch-checker-green border border-go-border' },
+      { id: 'checker-black', label: 'Checker Hitam', bg: '#FFFFFF', text: '#16181D', muted: '#4B5563', pattern: 'checker', patColor: '#16181D', swatch: 'swatch-checker-black border border-go-border' },
+      { id: 'tropical', label: 'Gradien Tropis', bg: 'gradient', text: '#FFFFFF', muted: '#FEF3C7', swatch: 'bg-gradient-to-br from-[#00AA13] via-[#10B981] to-[#F5A623]' },
+    ];
+
+    const FILTERS = [
+      { id: 'normal', label: 'Normal', css: 'none' },
+      { id: 'bw', label: 'B&W Klasik', css: 'grayscale(100%) contrast(1.08)' },
+      { id: 'vintage', label: 'Retro Vintage', css: 'sepia(0.45) contrast(1.05) brightness(0.96)' },
+      { id: 'warm', label: 'Golden Warm', css: 'sepia(0.22) saturate(1.25) brightness(1.04)' },
+      { id: 'mint', label: 'Cool Mint', css: 'hue-rotate(15deg) saturate(0.95) brightness(1.05)' },
+      { id: 'bright', label: 'Soft Bright', css: 'brightness(1.12) contrast(0.96) saturate(1.08)' },
+      { id: 'contrast', label: 'High Contrast', css: 'contrast(1.3) saturate(1.1)' },
+    ];
+
+    const STICKERS = [
+      { id: 'none', label: 'Tanpa' },
+      { id: 'stars', label: 'Bintang' },
+      { id: 'hearts', label: 'Hati' },
+      { id: 'sparkles', label: 'Sparkles' },
+      { id: 'glasses', label: 'Kacamata' },
+      { id: 'party', label: 'Pesta' },
+      { id: 'film', label: 'Lubang Klise' },
+    ];
+
+    const FONT_MAP = {
+      sans: '"Plus Jakarta Sans", system-ui, sans-serif',
+      serif: '"Playfair Display", Georgia, serif',
+      mono: '"Space Mono", monospace',
+      hand: '"Caveat", cursive',
+    };
+
+    const GALLERY_KEY = 'gobox_gallery_v1';
+
+    // ==================== APP STATE ====================
+    const state = {
+      view: 'home',
+      layout: 'strip4',
+      theme: 'white',
+      filter: 'normal',
+      font: 'sans',
+      sticker: 'none',
+      caption: 'GoBox Moment',
+      showDate: true,
+      showWatermark: true,
+      photos: [null, null, null, null], // Array of Image objects or null
+      stream: null,
+      facingMode: 'user',
+      mirror: true,
+      timer: 3,
+      soundOn: true,
+      retakeSlot: null,
+      isCapturing: false,
+      goToEditAfterUpload: false,
+      gallery: [],
+    };
+
+    let audioCtx = null;
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadGallery();
+      renderThemeSwatches();
+      renderFilterPills();
+      renderStickerPills();
+      updateSecureContextBadge();
+      bindEvents();
+      changeLayout('strip4', false);
+      switchView('home');
+      setTimer(3);
+      setCaptionFont('sans');
+    });
+
+    function bindEvents() {
+      const uploadInput = document.getElementById('photoUploadInput');
+      uploadInput.addEventListener('change', handleFileUpload);
+
+      document.getElementById('captionInput').addEventListener('input', (e) => {
+        state.caption = e.target.value;
+        renderCanvas();
+      });
+      document.getElementById('toggleDate').addEventListener('change', (e) => {
+        state.showDate = e.target.checked;
+        renderCanvas();
+      });
+      document.getElementById('toggleWatermark').addEventListener('change', (e) => {
+        state.showWatermark = e.target.checked;
+        renderCanvas();
+      });
+    }
+
+    function updateSecureContextBadge() {
+      const dot = document.getElementById('headerStatusDot');
+      const txt = document.getElementById('headerStatusText');
+      if (window.isSecureContext) {
+        dot.className = 'w-2 h-2 rounded-full bg-[#7CFFB2]';
+        txt.textContent = 'HTTPS / Siap';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-go-yellow';
+        txt.textContent = 'Butuh HTTPS';
+      }
+    }
+
+    // ==================== NAVIGATION ====================
+    function switchView(viewName) {
+      state.view = viewName;
+      ['home', 'camera', 'edit', 'gallery'].forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (v === viewName) {
+          el.classList.remove('hidden');
+          el.classList.remove('view-enter');
+          void el.offsetWidth;
+          el.classList.add('view-enter');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+
+      // Desktop nav style
+      document.querySelectorAll('.nav-btn-desktop').forEach((btn) => {
+        const active = btn.dataset.nav === viewName;
+        btn.className = active
+          ? 'nav-btn-desktop px-4 py-1.5 rounded-full text-sm font-bold bg-white text-go-green shadow-sm transition flex items-center gap-1.5'
+          : 'nav-btn-desktop px-4 py-1.5 rounded-full text-sm font-semibold text-go-muted hover:text-go-dark transition flex items-center gap-1.5';
+      });
+
+      // Mobile nav style
+      document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
+        const active = btn.dataset.navM === viewName;
+        btn.className = active
+          ? 'nav-btn-mobile relative flex flex-col items-center gap-0.5 py-1 rounded-xl text-go-green transition'
+          : 'nav-btn-mobile relative flex flex-col items-center gap-0.5 py-1 rounded-xl text-go-muted transition';
+      });
+
+      if (viewName === 'edit') {
+        renderCanvas();
+      } else if (viewName === 'gallery') {
+        renderGallery();
+      } else if (viewName === 'camera') {
+        renderSlotStrip();
+        updateVideoPreviewStyle();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function quickSelectLayout(layoutId) {
+      changeLayout(layoutId, true);
+      switchView('camera');
+    }
+
+    function selectThemeAndEdit(themeId) {
+      state.theme = themeId;
+      renderThemeSwatches();
+      switchView('edit');
+    }
+
+    // ==================== LAYOUT MANAGEMENT ====================
+    function changeLayout(layoutId, showFeedback = true) {
+      if (!LAYOUTS[layoutId]) return;
+      const oldPhotos = state.photos.filter(Boolean);
+      const count = LAYOUTS[layoutId].slots;
+      state.layout = layoutId;
+      state.photos = new Array(count).fill(null);
+      for (let i = 0; i < Math.min(oldPhotos.length, count); i++) {
+        state.photos[i] = oldPhotos[i];
+      }
+      state.retakeSlot = null;
+
+      document.getElementById('homeActiveLayout').textContent = LAYOUTS[layoutId].name;
+      document.getElementById('camLayoutLabel').textContent = LAYOUTS[layoutId].name;
+
+      // Update pills in camera & edit views
+      document.querySelectorAll('[data-layout-pill]').forEach((el) => {
+        const active = el.dataset.layoutPill === layoutId;
+        el.className = active
+          ? 'layout-pill px-3 py-1.5 rounded-full text-xs font-bold bg-go-green text-white shadow-sm transition whitespace-nowrap'
+          : 'layout-pill px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-go-border text-go-dark hover:bg-go-bg transition whitespace-nowrap';
+      });
+      document.querySelectorAll('[data-layout-edit]').forEach((el) => {
+        const active = el.dataset.layoutEdit === layoutId;
+        el.className = active
+          ? 'layout-edit-btn px-3 py-1.5 rounded-full text-xs font-bold bg-go-green text-white shadow-sm transition'
+          : 'layout-edit-btn px-3 py-1.5 rounded-full text-xs font-bold bg-go-bg text-go-dark hover:bg-go-border transition';
+      });
+
+      renderSlotStrip();
+      if (state.view === 'edit') renderCanvas();
+      if (showFeedback) showToast(`Layout diubah ke ${LAYOUTS[layoutId].name}`);
+    }
+
+    // ==================== WEBRTC CAMERA ====================
+    async function startCamera() {
+      const placeholder = document.getElementById('cameraPlaceholder');
+      const title = document.getElementById('camPlaceholderTitle');
+      const desc = document.getElementById('camPlaceholderDesc');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        title.textContent = 'Kamera Tidak Tersedia';
+        desc.textContent = window.isSecureContext
+          ? 'Browser ini tidak mendukung akses kamera. Gunakan tombol Upload Foto.'
+          : 'Akses kamera memerlukan koneksi HTTPS (secure context). Buka lewat HTTPS atau gunakan Upload Foto.';
+        placeholder.classList.remove('hidden');
+        showToast('Kamera tidak tersedia — silakan Upload Foto');
+        return;
+      }
+
+      stopCamera();
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: state.facingMode, width: { ideal: 1280 }, height: { ideal: 960 } },
+          audio: false,
+        });
+        state.stream = stream;
+        const video = document.getElementById('cameraVideo');
+        video.srcObject = stream;
+        await video.play();
+        placeholder.classList.add('hidden');
+        document.getElementById('toggleCamText').textContent = 'Matikan';
+        document.getElementById('camDot').className = 'w-2 h-2 rounded-full bg-go-green animate-pulse';
+        updateVideoPreviewStyle();
+        showToast('Kamera aktif! Siap berpose 📸');
+      } catch (err) {
+        title.textContent = 'Izin Kamera Ditolak / Gagal';
+        desc.textContent = 'Pastikan izin kamera diaktifkan di browser, atau gunakan tombol Upload Foto sebagai alternatif.';
+        placeholder.classList.remove('hidden');
+        showToast('Gagal membuka kamera. Cek izin browser.');
+      }
+    }
+
+    function stopCamera() {
+      if (state.stream) {
+        state.stream.getTracks().forEach((t) => t.stop());
+        state.stream = null;
+      }
+      const video = document.getElementById('cameraVideo');
+      video.srcObject = null;
+      document.getElementById('cameraPlaceholder').classList.remove('hidden');
+      document.getElementById('toggleCamText').textContent = 'Nyalakan';
+      document.getElementById('camDot').className = 'w-2 h-2 rounded-full bg-go-muted';
+    }
+
+    function toggleCamera() {
+      if (state.stream) stopCamera();
+      else startCamera();
+    }
+
+    function toggleMirror() {
+      state.mirror = !state.mirror;
+      const btn = document.getElementById('mirrorBtn');
+      btn.className = state.mirror
+        ? 'px-3 py-1.5 rounded-full bg-go-mint border border-go-green/30 text-xs font-bold text-go-green transition flex items-center gap-1'
+        : 'px-3 py-1.5 rounded-full bg-white border border-go-border text-xs font-bold text-go-dark transition flex items-center gap-1';
+      updateVideoPreviewStyle();
+    }
+
+    async function switchFacingMode() {
+      state.facingMode = state.facingMode === 'user' ? 'environment' : 'user';
+      if (state.facingMode === 'environment') state.mirror = false;
+      else state.mirror = true;
+      updateVideoPreviewStyle();
+      if (state.stream) await startCamera();
+      showToast(state.facingMode === 'user' ? 'Kamera depan' : 'Kamera belakang');
+    }
+
+    function setTimer(sec) {
+      state.timer = sec;
+      document.querySelectorAll('.timer-btn').forEach((btn) => {
+        const active = Number(btn.dataset.timer) === sec;
+        btn.className = active
+          ? 'timer-btn px-2 py-1 rounded-full text-[11px] font-bold bg-go-green text-white transition'
+          : 'timer-btn px-2 py-1 rounded-full text-[11px] font-bold text-go-muted hover:text-go-dark transition';
+      });
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById('soundText').textContent = state.soundOn ? 'Suara On' : 'Suara Off';
+      document.getElementById('soundBtn').className = state.soundOn
+        ? 'px-3 py-1.5 rounded-full bg-go-mint border border-go-green/30 text-xs font-bold text-go-green transition flex items-center gap-1'
+        : 'px-3 py-1.5 rounded-full bg-white border border-go-border text-xs font-bold text-go-muted transition flex items-center gap-1';
+    }
+
+    function updateVideoPreviewStyle() {
+      const video = document.getElementById('cameraVideo');
+      const filterObj = FILTERS.find((f) => f.id === state.filter) || FILTERS[0];
+      video.style.transform = state.mirror ? 'scaleX(-1)' : 'scaleX(1)';
+      video.style.filter = filterObj.css;
+    }
+
+    // ==================== SHUTTER AUDIO (WEB AUDIO API) ====================
+    function playShutterSound() {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        // Crisp short noise burst simulating camera shutter click
+        const bufferSize = audioCtx.sampleRate * 0.08;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, now);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      } catch (e) { /* Ignore audio errors */ }
+    }
+
+    function triggerFlash() {
+      const el = document.getElementById('flashOverlay');
+      el.classList.remove('flash-active');
+      void el.offsetWidth;
+      el.classList.add('flash-active');
+    }
+
+    // ==================== CAPTURE LOGIC ====================
+    function getNextTargetSlot() {
+      if (state.retakeSlot !== null) return state.retakeSlot;
+      const idx = state.photos.findIndex((p) => p === null);
+      return idx !== -1 ? idx : null;
+    }
+
+    function sleep(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    async function runCountdown(seconds) {
+      if (seconds <= 0) return;
+      const overlay = document.getElementById('countdownOverlay');
+      const numEl = document.getElementById('countdownNumber');
+      overlay.classList.remove('hidden');
+      for (let i = seconds; i >= 1; i--) {
+        numEl.textContent = i;
+        numEl.classList.remove('count-pop');
+        void numEl.offsetWidth;
+        numEl.classList.add('count-pop');
+        await sleep(950);
+      }
+      overlay.classList.add('hidden');
+    }
+
+    function grabFrameFromVideo() {
+      const video = document.getElementById('cameraVideo');
+      const temp = document.createElement('canvas');
+      temp.width = video.videoWidth || 640;
+      temp.height = video.videoHeight || 480;
+      const tctx = temp.getContext('2d');
+      if (state.mirror) {
+        tctx.translate(temp.width, 0);
+        tctx.scale(-1, 1);
+      }
+      tctx.drawImage(video, 0, 0, temp.width, temp.height);
+      const img = new Image();
+      img.src = temp.toDataURL('image/jpeg', 0.92);
+      return new Promise((resolve) => {
+        img.onload = () => resolve(img);
+      });
+    }
+
+    async function captureSingleShot() {
+      if (state.isCapturing) return;
+      if (!state.stream) {
+        await startCamera();
+        if (!state.stream) return;
+      }
+      const slot = getNextTargetSlot();
+      if (slot === null) {
+        showToast('Semua slot penuh! Klik foto untuk Foto Ulang.');
+        return;
+      }
+      state.isCapturing = true;
+      await runCountdown(state.timer);
+      playShutterSound();
+      triggerFlash();
+      const img = await grabFrameFromVideo();
+      state.photos[slot] = img;
+      state.retakeSlot = null;
+      state.isCapturing = false;
+      renderSlotStrip();
+      showToast(`Foto slot #${slot + 1} tersimpan!`);
+    }
+
+    async function startAutoSequence() {
+      if (state.isCapturing) return;
+      if (!state.stream) {
+        await startCamera();
+        if (!state.stream) return;
+      }
+      if (state.photos.every(Boolean)) {
+        showToast('Semua slot sudah penuh! Lanjut ke Edit atau Hapus Semua.');
+        return;
+      }
+      state.isCapturing = true;
+      document.getElementById('autoSeqText').textContent = 'Mengambil Foto...';
+      const delay = state.timer > 0 ? state.timer : 3;
+
+      while (true) {
+        const slot = state.photos.findIndex((p) => p === null);
+        if (slot === -1) break;
+        await runCountdown(delay);
+        playShutterSound();
+        triggerFlash();
+        const img = await grabFrameFromVideo();
+        state.photos[slot] = img;
+        renderSlotStrip();
+        await sleep(350);
+      }
+
+      state.isCapturing = false;
+      document.getElementById('autoSeqText').textContent = 'Jepret Otomatis';
+      showToast('Yeay! Semua foto selesai 🎉');
+      setTimeout(() => switchView('edit'), 600);
+    }
+
+    function setRetakeSlot(idx) {
+      if (!state.photos[idx]) return;
+      state.retakeSlot = state.retakeSlot === idx ? null : idx;
+      renderSlotStrip();
+      if (state.retakeSlot !== null) {
+        showToast(`Mode Foto Ulang aktif untuk Slot #${idx + 1}`);
+      }
+    }
+
+    function clearAllSlots() {
+      state.photos = new Array(LAYOUTS[state.layout].slots).fill(null);
+      state.retakeSlot = null;
+      renderSlotStrip();
+      if (state.view === 'edit') renderCanvas();
+      showToast('Semua slot foto dikosongkan');
+    }
+
+    function renderSlotStrip() {
+      const grid = document.getElementById('slotStripGrid');
+      const banner = document.getElementById('retakeBanner');
+      const filled = state.photos.filter(Boolean).length;
+      document.getElementById('camSlotProgress').textContent = `${filled}/${state.photos.length} foto terisi`;
+
+      if (state.retakeSlot !== null) {
+        banner.classList.remove('hidden');
+        document.getElementById('retakeSlotNum').textContent = state.retakeSlot + 1;
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      grid.innerHTML = state.photos.map((img, i) => {
+        const isRetake = state.retakeSlot === i;
+        if (img) {
+          return `
+            <button onclick="setRetakeSlot(${i})" class="relative group aspect-[4/3] rounded-xl overflow-hidden border-2 ${isRetake ? 'border-go-yellow ring-2 ring-go-yellow/40' : 'border-go-green/40'} bg-go-bg">
+              <img src="${img.src}" alt="Slot ${i + 1}" class="w-full h-full object-cover" />
+              <span class="absolute top-1.5 left-1.5 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">#${i + 1}</span>
+              <div class="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[11px] font-bold">
+                Foto Ulang
+              </div>
+            </button>
+          `;
+        }
+        return `
+          <div class="aspect-[4/3] rounded-xl border-2 border-dashed border-go-border bg-go-bg/70 flex flex-col items-center justify-center text-go-muted">
+            <span class="text-xs font-extrabold">#${i + 1}</span>
+            <span class="text-[10px] font-semibold">Kosong</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== PHOTO UPLOAD FALLBACK ====================
+    function triggerUpload(goToEdit = false) {
+      state.goToEditAfterUpload = goToEdit;
+      const input = document.getElementById('photoUploadInput');
+      input.value = '';
+      input.click();
+    }
+
+    async function handleFileUpload(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      let loadedCount = 0;
+
+      for (const file of files) {
+        const target = state.retakeSlot !== null ? state.retakeSlot : state.photos.findIndex((p) => p === null);
+        if (target === -1) break;
+        const img = await readFileAsImage(file);
+        if (img) {
+          state.photos[target] = img;
+          state.retakeSlot = null;
+          loadedCount++;
+        }
+      }
+      renderSlotStrip();
+      showToast(`${loadedCount} foto berhasil diupload!`);
+      if (state.goToEditAfterUpload || state.view === 'edit') {
+        switchView('edit');
+      }
+    }
+
+    function readFileAsImage(file) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = () => resolve(null);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // ==================== CUSTOMIZATION UI RENDERERS ====================
+    function renderThemeSwatches() {
+      const el = document.getElementById('themeSwatches');
+      el.innerHTML = THEMES.map((t) => {
+        const active = state.theme === t.id;
+        return `
+          <button onclick="setTheme('${t.id}')" class="flex items-center gap-2 p-2 rounded-xl border-2 text-left transition ${active ? 'border-go-green bg-go-mint/50' : 'border-go-border bg-white hover:bg-go-bg'}">
+            <span class="w-6 h-6 rounded-lg shrink-0 ${t.swatch}"></span>
+            <span class="text-[11px] font-bold text-go-dark leading-tight truncate">${t.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setTheme(id) {
+      state.theme = id;
+      renderThemeSwatches();
+      renderCanvas();
+    }
+
+    function renderFilterPills() {
+      const el = document.getElementById('filterPills');
+      el.innerHTML = FILTERS.map((f) => {
+        const active = state.filter === f.id;
+        return `
+          <button onclick="setFilter('${f.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-go-green text-white shadow-sm' : 'bg-go-bg text-go-dark hover:bg-go-border'}">
+            ${f.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setFilter(id) {
+      state.filter = id;
+      renderFilterPills();
+      updateVideoPreviewStyle();
+      renderCanvas();
+    }
+
+    function setCaptionFont(fontId) {
+      state.font = fontId;
+      document.querySelectorAll('.font-btn').forEach((btn) => {
+        const active = btn.dataset.font === fontId;
+        btn.className = `font-btn px-3 py-1 rounded-full text-xs font-bold font-${btn.dataset.font} transition ${active ? 'bg-go-green text-white shadow-sm' : 'bg-go-bg text-go-dark hover:bg-go-border'}`;
+      });
+      renderCanvas();
+    }
+
+    function renderStickerPills() {
+      const el = document.getElementById('stickerPills');
+      el.innerHTML = STICKERS.map((s) => {
+        const active = state.sticker === s.id;
+        return `
+          <button onclick="setSticker('${s.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-go-green text-white shadow-sm' : 'bg-go-bg text-go-dark hover:bg-go-border'}">
+            ${s.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setSticker(id) {
+      state.sticker = id;
+      renderStickerPills();
+      renderCanvas();
+    }
+
+    // ==================== HIGH-RES HTML5 CANVAS RENDERER ====================
+    function drawImageCover(ctx, img, x, y, w, h) {
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx, sy, sw, sh;
+      if (imgRatio > boxRatio) {
+        sh = img.height;
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+        sy = 0;
+      } else {
+        sw = img.width;
+        sh = img.width / boxRatio;
+        sx = 0;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
+    function applyFilterFallback(ctx, x, y, w, h, filterId) {
+      if (filterId === 'normal' || typeof ctx.filter === 'string') return;
+      const imgData = ctx.getImageData(x, y, w, h);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        let r = d[i], g = d[i + 1], b = d[i + 2];
+        if (filterId === 'bw') {
+          const avg = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = g = b = avg;
+        } else if (filterId === 'vintage' || filterId === 'warm') {
+          r = Math.min(255, r * 1.08 + 12);
+          g = Math.min(255, g * 1.02 + 6);
+          b = Math.max(0, b * 0.85);
+        } else if (filterId === 'bright') {
+          r = Math.min(255, r * 1.12);
+          g = Math.min(255, g * 1.12);
+          b = Math.min(255, b * 1.12);
+        }
+        d[i] = r; d[i + 1] = g; d[i + 2] = b;
+      }
+      ctx.putImageData(imgData, x, y);
+    }
+
+    function renderCanvas() {
+      const canvas = document.getElementById('resultCanvas');
+      const ctx = canvas.getContext('2d');
+      const layout = LAYOUTS[state.layout];
+      const theme = THEMES.find((t) => t.id === state.theme) || THEMES[0];
+      const filter = FILTERS.find((f) => f.id === state.filter) || FILTERS[0];
+
+      const totalW = layout.pad * 2 + layout.cols * layout.slotW + (layout.cols - 1) * layout.gap;
+      const totalH = layout.headerH + layout.pad + layout.rows * layout.slotH + (layout.rows - 1) * layout.gap + layout.footerH;
+
+      canvas.width = totalW;
+      canvas.height = totalH;
+
+      // 1. Background fill / pattern
+      if (theme.bg === 'gradient') {
+        const grad = ctx.createLinearGradient(0, 0, totalW, totalH);
+        grad.addColorStop(0, '#00AA13');
+        grad.addColorStop(0.55, '#10B981');
+        grad.addColorStop(1, '#F5A623');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, totalW, totalH);
+      } else {
+        ctx.fillStyle = theme.bg;
+        ctx.fillRect(0, 0, totalW, totalH);
+      }
+
+      if (theme.pattern === 'checker') {
+        const size = 28;
+        ctx.fillStyle = theme.patColor;
+        for (let y = 0; y < totalH; y += size) {
+          for (let x = 0; x < totalW; x += size) {
+            if (((x / size) + (y / size)) % 2 === 0) {
+              ctx.globalAlpha = 0.22;
+              ctx.fillRect(x, y, size, size);
+            }
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 2. Retro film perforations on sides if selected
+      if (state.sticker === 'film') {
+        ctx.fillStyle = theme.id === 'dark' ? '#FFFFFF' : '#16181D';
+        ctx.globalAlpha = 0.35;
+        const holeW = 14, holeH = 22;
+        for (let y = 30; y < totalH - 30; y += 44) {
+          ctx.beginPath();
+          ctx.roundRect(10, y, holeW, holeH, 4);
+          ctx.roundRect(totalW - 24, y, holeW, holeH, 4);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // 3. Draw photo slots
+      for (let i = 0; i < layout.slots; i++) {
+        const col = i % layout.cols;
+        const row = Math.floor(i / layout.cols);
+        const x = layout.pad + col * (layout.slotW + layout.gap);
+        const y = layout.headerH + layout.pad + row * (layout.slotH + layout.gap);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(x, y, layout.slotW, layout.slotH, 16);
+        ctx.clip();
+
+        const img = state.photos[i];
+        if (img) {
+          if (typeof ctx.filter === 'string') ctx.filter = filter.css;
+          drawImageCover(ctx, img, x, y, layout.slotW, layout.slotH);
+          ctx.filter = 'none';
+          applyFilterFallback(ctx, x, y, layout.slotW, layout.slotH, filter.id);
+        } else {
+          ctx.fillStyle = theme.id === 'dark' ? '#262930' : '#E5E7EB';
+          ctx.fillRect(x, y, layout.slotW, layout.slotH);
+          ctx.fillStyle = theme.id === 'dark' ? '#9CA3AF' : '#6B7280';
+          ctx.font = '700 26px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`Slot #${i + 1}`, x + layout.slotW / 2, y + layout.slotH / 2);
+        }
+        ctx.restore();
+      }
+
+      // 4. Footer Caption, Date & Watermark
+      const footerTop = totalH - layout.footerH;
+      const centerX = totalW / 2;
+
+      if (theme.pattern === 'checker') {
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.beginPath();
+        ctx.roundRect(layout.pad, footerTop + 14, totalW - layout.pad * 2, layout.footerH - 30, 14);
+        ctx.fill();
+      }
+
+      const captionText = (state.caption || '').trim();
+      if (captionText) {
+        ctx.fillStyle = theme.text;
+        const size = state.font === 'hand' ? 50 : state.layout === 'polaroid' ? 44 : 34;
+        ctx.font = `700 ${size}px ${FONT_MAP[state.font]}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(captionText, centerX, footerTop + (state.showDate ? 48 : 60));
+      }
+
+      if (state.showDate) {
+        const today = new Date().toLocaleDateString('id-ID', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        });
+        ctx.fillStyle = theme.muted;
+        ctx.font = '600 19px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(today, centerX, footerTop + (captionText ? 88 : 56));
+      }
+
+      if (state.showWatermark) {
+        ctx.fillStyle = theme.muted;
+        ctx.globalAlpha = 0.72;
+        ctx.font = '800 15px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText('GoBox Photobox', totalW - layout.pad, totalH - 18);
+        ctx.globalAlpha = 1;
+      }
+
+      // 5. Corner emoji stickers cleanly on border
+      const stickerMap = {
+        stars: ['⭐', '🌟'],
+        hearts: ['💚', '💖'],
+        sparkles: ['✨', '💫'],
+        glasses: ['😎', '🕶️'],
+        party: ['🎉', '🥳'],
+      };
+      if (stickerMap[state.sticker]) {
+        const [leftE, rightE] = stickerMap[state.sticker];
+        ctx.font = '44px sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(leftE, layout.pad, footerTop + 56);
+        ctx.textAlign = 'right';
+        ctx.fillText(rightE, totalW - layout.pad, footerTop + 56);
+      }
+    }
+
+    // ==================== EXPORT, SHARE & GALLERY ====================
+    function getExportFilename(ext) {
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      return `gobox-${state.layout}-${stamp}.${ext}`;
+    }
+
+    function downloadStrip(format = 'png') {
+      renderCanvas();
+      const canvas = document.getElementById('resultCanvas');
+      const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const url = canvas.toDataURL(mime, 0.94);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = getExportFilename(format === 'jpeg' ? 'jpg' : 'png');
+      a.click();
+      showToast(`Download ${format.toUpperCase()} dimulai!`);
+    }
+
+    async function shareStrip() {
+      renderCanvas();
+      const canvas = document.getElementById('resultCanvas');
+      try {
+        const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+        const file = new File([blob], getExportFilename('png'), { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: 'GoBox Photobox', text: state.caption || 'Foto seru dari GoBox!', files: [file] });
+          showToast('Berhasil dibagikan!');
+        } else {
+          downloadStrip('png');
+          showToast('Share belum didukung browser ini, file didownload.');
+        }
+      } catch (e) {
+        if (e.name !== 'AbortError') showToast('Gagal membagikan foto.');
+      }
+    }
+
+    function loadGallery() {
+      try {
+        state.gallery = JSON.parse(localStorage.getItem(GALLERY_KEY) || '[]');
+      } catch (e) {
+        state.gallery = [];
+      }
+      updateGalleryBadges();
+    }
+
+    function saveGalleryStorage() {
+      try {
+        localStorage.setItem(GALLERY_KEY, JSON.stringify(state.gallery));
+        return true;
+      } catch (e) {
+        showToast('Memori galeri penuh! Hapus beberapa foto lama.');
+        return false;
+      }
+    }
+
+    function saveToGallery() {
+      renderCanvas();
+      const canvas = document.getElementById('resultCanvas');
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+      const item = {
+        id: Date.now(),
+        dataUrl,
+        caption: state.caption || 'GoBox Moment',
+        date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }),
+      };
+      state.gallery.unshift(item);
+      if (state.gallery.length > 20) state.gallery.pop();
+      if (saveGalleryStorage()) {
+        updateGalleryBadges();
+        showToast('Disimpan ke Galeri Browser! 💾');
+      }
+    }
+
+    function updateGalleryBadges() {
+      const count = state.gallery.length;
+      document.getElementById('homeGalleryCount').textContent = count;
+      document.getElementById('navGalleryBadgeDesktop').textContent = count;
+      const mBadge = document.getElementById('navGalleryBadgeMobile');
+      if (count > 0) {
+        mBadge.textContent = count;
+        mBadge.classList.remove('hidden');
+      } else {
+        mBadge.classList.add('hidden');
+      }
+
+      // Home recent section
+      const recSec = document.getElementById('homeRecentSection');
+      const recGrid = document.getElementById('homeRecentGrid');
+      if (count > 0) {
+        recSec.classList.remove('hidden');
+        recGrid.innerHTML = state.gallery.slice(0, 4).map((item) => `
+          <button onclick="openLightbox(${item.id})" class="bg-white rounded-2xl border border-go-border overflow-hidden shadow-card hover:shadow-md transition text-left">
+            <img src="${item.dataUrl}" alt="${item.caption}" class="w-full h-36 object-cover bg-go-bg" />
+            <div class="p-2">
+              <p class="text-[11px] font-bold text-go-dark truncate">${item.caption}</p>
+              <p class="text-[10px] text-go-muted">${item.date}</p>
+            </div>
+          </button>
+        `).join('');
+      } else {
+        recSec.classList.add('hidden');
+      }
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('galleryGrid');
+      const empty = document.getElementById('galleryEmpty');
+      const clearBtn = document.getElementById('clearGalleryBtn');
+
+      if (!state.gallery.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      clearBtn.classList.remove('hidden');
+      grid.innerHTML = state.gallery.map((item) => `
+        <div class="bg-white rounded-2xl border border-go-border overflow-hidden shadow-card flex flex-col">
+          <button onclick="openLightbox(${item.id})" class="w-full bg-go-bg overflow-hidden">
+            <img src="${item.dataUrl}" alt="${item.caption}" class="w-full h-44 object-cover hover:scale-105 transition" />
+          </button>
+          <div class="p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-go-dark truncate">${item.caption}</p>
+              <p class="text-[10px] text-go-muted">${item.date}</p>
+            </div>
+            <button onclick="deleteGalleryItem(${item.id})" class="text-go-coral hover:bg-[#FEE2E2] p-1.5 rounded-full transition" title="Hapus">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteGalleryItem(id) {
+      state.gallery = state.gallery.filter((x) => x.id !== id);
+      saveGalleryStorage();
+      updateGalleryBadges();
+      renderGallery();
+      showToast('Foto dihapus dari galeri');
+    }
+
+    function clearAllGallery() {
+      state.gallery = [];
+      saveGalleryStorage();
+      updateGalleryBadges();
+      renderGallery();
+      showToast('Semua foto galeri dihapus');
+    }
+
+    // ==================== MODALS & TOAST ====================
+    function openLightbox(id) {
+      const item = state.gallery.find((x) => x.id === id);
+      if (!item) return;
+      document.getElementById('lightboxImg').src = item.dataUrl;
+      document.getElementById('lightboxDate').textContent = `${item.caption} · ${item.date}`;
+      document.getElementById('lightboxDownloadBtn').onclick = () => {
+        const a = document.createElement('a');
+        a.href = item.dataUrl;
+        a.download = `gobox-${item.id}.jpg`;
+        a.click();
+      };
+      document.getElementById('lightboxDeleteBtn').onclick = () => {
+        deleteGalleryItem(id);
+        closeLightbox();
+      };
+      document.getElementById('lightboxModal').classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightboxModal').classList.add('hidden');
+    }
+
+    function openDeployModal() {
+      document.getElementById('deployModal').classList.remove('hidden');
+    }
+
+    function closeDeployModal() {
+      document.getElementById('deployModal').classList.add('hidden');
+    }
+
+    function copyNginxConfig() {
+      const txt = document.getElementById('nginxCodeBlock').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Config Nginx berhasil disalin!');
+      } catch (e) {
+        showToast('Gagal menyalin config');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastEl');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-enter');
+      void el.offsetWidth;
+      el.classList.add('toast-enter');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+  </script>
+</body>
+</html>
